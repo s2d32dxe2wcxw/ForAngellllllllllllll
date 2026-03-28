@@ -1,0 +1,51 @@
+local function applyImmunity()
+    -- 1. Remove Spike Hitboxes (Targeted)
+    local gameFolder = workspace:FindFirstChild("_GAME")
+    if gameFolder then
+        local spikes = gameFolder:FindFirstChild("Spikes")
+        if spikes then
+            for _, spike in ipairs(spikes:GetChildren()) do
+                local hb = spike:FindFirstChild("Hitbox")
+                if hb then 
+                    hb:Destroy() 
+                end
+            end
+        end
+    end
+
+    -- 2. Disable General Killbricks (Lava/Void/Traps)
+    local function neutralize(part)
+        if part:IsA("BasePart") and part:FindFirstChild("TouchInterest") then
+            -- Disable the ability for the part to trigger touch events
+            part.CanTouch = false
+            
+            -- Keep collision true so you don't fall through lava floors
+            part.CanCollide = true 
+            
+            -- Disable scripts inside the part that handle the killing
+            for _, child in pairs(part:GetChildren()) do
+                if child:IsA("TouchInterest") then
+                    child:Destroy()
+                elseif child:IsA("Script") or child:IsA("LocalScript") then
+                    child.Disabled = true
+                end
+            end
+        end
+    end
+
+    -- Scan existing workspace
+    for _, part in pairs(workspace:GetDescendants()) do
+        neutralize(part)
+    end
+
+    -- Watch for new hazards spawning in
+    workspace.DescendantAdded:Connect(function(descendant)
+        task.wait(0.1)
+        neutralize(descendant)
+    end)
+
+    print("Immunity Active: Spikes and Killbricks neutralized.")
+end
+
+-- Execute immediately
+applyImmunity()
